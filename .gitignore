@@ -1,0 +1,20 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env
+
+# Logs
+*.log
+logs/
+
+# Testing and development
+.pytest_cache/
+.vscode/
+
+# Operating system files
+.DS_Store
