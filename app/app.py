@@ -27,6 +27,16 @@ def server_info():
         "hostname": platform.node()
     })
 
+@app.route("/health/details", methods=["GET"])
+def detailed_health():
+    import datetime
+
+    return jsonify({
+        "status": "healthy",
+        "application": "DevOps Monitor",
+        "timestamp": datetime.datetime.now().isoformat()
+    })
+
 
 if __name__ == "__main__":
     host = os.getenv("APP_HOST", "127.0.0.1")
