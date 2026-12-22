@@ -50,7 +50,13 @@ read -r cpu user nice system idle iowait irq softirq steal guest guest_nice < /p
 IDLE=$((idle + iowait))
 TOTAL=$((user + nice + system + idle + iowait + irq + softirq + steal))
 
-CPU_USAGE=$(( (100 * (TOTAL - PREV_TOTAL - (IDLE - PREV_IDLE))) / (TOTAL - PREV_TOTAL) ))
+CPU_TOTAL=$((TOTAL - PREV_TOTAL))
+
+if [ "$CPU_TOTAL" -gt 0 ]; then
+    CPU_USAGE=$(( (100 * (CPU_TOTAL - (IDLE - PREV_IDLE))) / CPU_TOTAL ))
+else
+    CPU_USAGE=0
+fi
 
 log_message "CPU Usage: ${CPU_USAGE}%"
 
