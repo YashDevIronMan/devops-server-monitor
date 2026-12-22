@@ -16,6 +16,17 @@ def health():
         "application": "DevOps Monitor"
     })
 
+@app.route("/info", methods=["GET"])
+def server_info():
+    import platform
+
+    return jsonify({
+        "application": "DevOps Monitor",
+        "operating_system": platform.system(),
+        "python_version": platform.python_version(),
+        "hostname": platform.node()
+    })
+
 
 if __name__ == "__main__":
     host = os.getenv("APP_HOST", "127.0.0.1")
