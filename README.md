@@ -1,6 +1,6 @@
 # DevOps Server Monitor
 
-A Flask-based server monitoring application deployed on Ubuntu Linux using Gunicorn, systemd, and Nginx.
+A Flask-based server monitoring application deployed on Ubuntu 24.04 LTS using Gunicorn, systemd, and Nginx. The project includes automated server setup, resource monitoring, Cron scheduling, security configuration, and Git-based version control.
 
 ## 1. Project Overview
 
@@ -25,106 +25,224 @@ The monitoring script records timestamped logs and generates warnings when resou
 - Bash scripting
 - Cron
 - Git and GitHub
+- UFW Firewall
+- SSH
 
 ## 3. Project Architecture
 
 ```text
-User / Browser
-      |
-      v
-   Nginx
-  Port 80
-      |
-      v
-  Gunicorn
-127.0.0.1:8000
-      |
-      v
- Flask Application
-      |
-      v
-  /health Endpoint
+             User / Browser
+                   |
+                   v
+                 Nginx
+                Port 80
+                   |
+                   v
+                Gunicorn
+             127.0.0.1:8000
+                   |
+                   v
+             Flask Application
+                   |
+             Application Endpoints
 
-Monitoring Script
-      |
-      +---- CPU Usage
-      +---- Memory Usage
-      +---- Disk Usage
-      +---- Application Health
-      |
-      v
- Timestamped Log Files
+             Monitoring Script
+                   |
+          +--------+--------+
+          |        |        |
+         CPU     Memory    Disk
+          |        |        |
+          +--------+--------+
+                   |
+           Application Health
+                   |
+                   v
+           Timestamped Logs
 
-Cron
-Runs monitoring every 5 minutes
+                  Cron
+                   |
+           Every 5 Minutes
+                   |
+                   v
+           Monitoring Script
+```
 
-4. Project Structure
-devops-project/
+## 4. Project Structure
+
+```text
+devops-server-monitor/
 ├── app/
 │   └── app.py
 ├── scripts/
 │   └── monitor.sh
-├── logs/
+├── docs/
+│   ├── architecture.md
+│   ├── merge-conflict.md
+│   └── troubleshooting.md
 ├── setup.sh
 ├── requirements.txt
 ├── README.md
-└── .gitignore
+├── .gitignore
+└── conflict-demo.txt
+```
 
-5. Application Endpoints
-Endpoint	Description
-/	Displays application welcome message
-/health	Returns application health status
+Production files are installed under:
+
+`/opt/devops-server-monitor/`
+
+Runtime logs and the `.env` file are kept outside the Git repository.
+
+## 5. Application Endpoints
+
+| Endpoint | Description |
+|---|---|
+| `/` | Application welcome page |
+| `/health` | Application health status |
+| `/info` | Server and application information |
+| `/health/details` | Detailed application health information |
+
 Example health response:
+
+```json
 {
   "application": "DevOps Monitor",
   "status": "healthy"
 }
+```
 
-6. Deployment
+## 6. Deployment Architecture
+
 The application uses:
+
 - Gunicorn as the production application server.
 - systemd to manage the application as a background service.
 - Nginx as a reverse proxy.
 - Environment variables for application configuration.
-The application runs internally on 127.0.0.1:8000, while Nginx accepts HTTP requests on port 80.
-7. Monitoring and Automation
-The monitoring script checks:
-Resource	Warning Threshold
-Disk usage	80%
-Memory usage	85%
-CPU usage	80%
-Monitoring logs are stored in:
-/opt/devops-server-monitor/logs/monitor.log
+- A dedicated Linux service account.
 
-Cron automatically executes the monitoring script every five minutes.
-8. Installation
+The Flask application runs internally on `127.0.0.1:8000`, while Nginx accepts HTTP requests on port 80.
+
+## 7. Automated Installation
+
+The project includes a Bash installation script called `setup.sh`.
+
+The script performs ten main stages:
+
+1. Updates Ubuntu packages.
+2. Installs required system packages.
+3. Creates the dedicated application user and group.
+4. Prepares the production directory.
+5. Copies application files and configures environment variables.
+6. Creates a Python virtual environment and installs dependencies.
+7. Configures the Gunicorn systemd service.
+8. Configures Nginx as a reverse proxy.
+9. Installs the monitoring script and prepares log directories.
+10. Configures Cron automation.
+
+### Error handling and verification
+
+The installer includes:
+- Bash error handling.
+- Required-file validation.
+- Root permission checks.
+- Service status verification.
+- Nginx configuration validation.
+- Application HTTP health checks.
+- Cleanup of temporary Cron files.
+- Error messages to help identify failed installation stages.
+
+### Installation commands
+
 Clone the repository:
+
+```bash
 git clone https://github.com/YashDevIronMan/devops-server-monitor.git
 cd devops-server-monitor
+```
 
-Run the automated setup:
+Run the installer:
+
+```bash
 chmod +x setup.sh
 sudo ./setup.sh
+```
 
-The setup script installs dependencies, prepares the application environment, configures Gunicorn, systemd, Nginx, monitoring and Cron.
-9. Useful Commands
+A successful installation displays:
+
+`SETUP COMPLETED SUCCESSFULLY!`
+
+The installer verifies that Gunicorn, Nginx, and Cron are active and that the application health endpoint responds successfully.
+
+## 8. Monitoring and Automation
+
+The monitoring script checks:
+
+| Resource | Warning Threshold |
+|---|---:|
+| Disk usage | 80% |
+| Memory usage | 85% |
+| CPU usage | 80% |
+
+Monitoring logs are stored in:
+
+`/opt/devops-server-monitor/logs/monitor.log`
+
+Cron automatically executes the monitoring script every five minutes.
+
+Cron configuration:
+
+```bash
+*/5 * * * * /opt/devops-server-monitor/scripts/monitor.sh >> /opt/devops-server-monitor/logs/cron.log 2>&1
+```
+
+## 9. Useful Commands
+
 Check application service:
+
+```bash
 sudo systemctl status devops-monitor
+```
 
 Check Nginx:
+
+```bash
 sudo systemctl status nginx
+```
+
+Check Cron:
+
+```bash
+sudo systemctl status cron
+```
 
 Test application health:
-curl http://127.0.0.1/health
+
+```bash
+curl -i http://127.0.0.1/health
+```
 
 Run monitoring manually:
-./scripts/monitor.sh
+
+```bash
+sudo -u devopsapp /opt/devops-server-monitor/scripts/monitor.sh
+```
 
 View monitoring logs:
-cat /opt/devops-server-monitor/logs/monitor.log
 
-10. Security
-The project includes:
+```bash
+sudo cat /opt/devops-server-monitor/logs/monitor.log
+```
+
+View application logs:
+
+```bash
+sudo journalctl -u devops-monitor -n 50
+```
+
+## 10. Security Configuration
+
+The server deployment includes:
+
 - Dedicated Linux service account.
 - Restricted application directory permissions.
 - SSH public-key authentication.
@@ -132,14 +250,47 @@ The project includes:
 - UFW firewall configuration.
 - Gunicorn bound to localhost.
 - Nginx reverse proxy.
-11. Failure Testing
+- Restricted access to application environment variables.
+
+Firewall rules allow SSH, HTTP, and HTTPS traffic. HTTPS access is permitted by the firewall, but TLS termination is not configured in the current Nginx deployment.
+
+## 11. Failure Testing and Troubleshooting
+
 The application was deliberately stopped to test failure handling.
 
-Nginx returned HTTP 502 Bad Gateway when Gunicorn was unavailable.
+When Gunicorn was unavailable, Nginx returned:
 
-After restarting the application service, the health endpoint returned HTTP 200 OK.
+`HTTP 502 Bad Gateway`
 
-This verified service recovery and monitoring functionality.
+The failure was diagnosed using systemd service status and application logs.
+
+After restarting the application service, the health endpoint returned:
+
+`HTTP 200 OK`
+
+This verified service recovery and application availability.
+
+Additional troubleshooting information is available in:
+
+`docs/troubleshooting.md`
+
+## 12. Git Workflow
+
+The project uses Git and GitHub for version control.
+
+The development workflow includes:
+
+- Meaningful Git commits.
+- Separate feature branches.
+- Pull requests for merging features.
+- Merge conflict demonstration and resolution.
+- Project documentation.
+- Version tagging with `v1.0`.
+
+Repository:
+
+https://github.com/YashDevIronMan/devops-server-monitor
+
 
 
 
